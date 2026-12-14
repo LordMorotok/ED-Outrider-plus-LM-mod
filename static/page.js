@@ -273,19 +273,15 @@ function codexSignalsText(m) {
 }
 // the geology a body with geological signals could show (S22, from its volcanism), each marked ✪ / ✦ when new to your
 // codex, and how such an entry is logged: the body card and the details panel (the author, 2026-10-19: the ✪ beside
-// the name said nothing of the signals themselves). "" with no signals, or a volcanism that tells nothing. allNote (the
-// details panel, the author 2026-12-13): with none new, say so, so no marks reads as checked rather than missing; only
-// when your journals' codex has body types to compare with (codexTypeState), and without a region it says so
-function geoCandidatesHtml(b, region, allNote) {
+// the name said nothing of the signals themselves). "" with no signals, or a volcanism that tells nothing
+function geoCandidatesHtml(b, region) {
   const list = (b && b.codex_geo) || [];
   if (!b || !b.geo || !list.length) return "";
   const v = String(b.volcanism || "").replace(/ volcanism$/i, "").toLowerCase();
   const states = list.map(t => codexTypeState(t, region));
   const items = list.map((t, i) => esc(t.name) + (states[i] === "galaxy" ? ` <span class="cxnew cxgal" title="new to your codex anywhere">✪</span>`
     : states[i] === "region" ? ` <span class="cxnew" title="new to your codex in this region">✦</span>` : ""));
-  const all = allNote && !states.some(Boolean) && Object.keys((data && data.codex_types) || {}).length
-    ? ` <span class="cxall">(${list.length > 1 ? "all" : "already"} in your codex ${region ? "in this region" : "somewhere; the region is checked only in your own system"})</span>` : "";
-  return `<div class="unk">from its ${esc(v)}${list.length > 1 ? ", one of" : ""}: ${items.join(" · ")}${all}</div>` +
+  return `<div class="unk">from its ${esc(v)}${list.length > 1 ? ", one of" : ""}: ${items.join(" · ")}</div>` +
     (states.some(Boolean) ? `<div class="unk">✪ new to your codex anywhere, ✦ new in this region: logged when you scan one on the surface. The DSS map shows where the signals are.</div>` : "");
 }
 // Nearby: the types here new to your codex, one tag ("✦2"), each named in its title
@@ -1320,8 +1316,7 @@ function bioCounting(b) {
           potential: rest > 0 ? rest : known.length ? known.reduce((n, u) => n + u.value, 0)
             : keep.length || (b.potential == null && !cut) ? null : 0,
           genera: b.genera == null ? b.genera : b.genera.filter(g => g in partial || names.has(g)),
-          // a genus the signals could be besides the guessed ones, new to your codex (the server's maybe_*, 2026-12-13)
-          codex_new: keep.some(u => u.codex_new) || !!b.maybe_new, codex_galaxy: keep.some(u => u.codex_galaxy) || !!b.maybe_galaxy};
+          codex_new: keep.some(u => u.codex_new), codex_galaxy: keep.some(u => u.codex_galaxy)};
 }
 function worthLeavingFor(l) {
   // The server lists everything unfinished; the page applies your exobiology threshold:
@@ -2303,27 +2298,16 @@ const surfColours = () => { const cs = getComputedStyle(document.documentElement
   return {line: v("--line") || "#262c35", muted: v("--muted") || "#7d8794", text: v("--text") || "#d8dde4", accent: v("--accent") || "#ff8c1a",
           info: v("--info") || "#6aa8ff", bad: v("--bad") || "#e05d5d", good: v("--good") || "#5cc98a", panel: v("--panel") || "#161a20",
           warn: v("--warn") || "#e3b341"}; };
-// the map's grid (the author, 2026-10-25, after a HUD's tracker): faint quarter rings, spokes from you to N E S W and
-// fainter to the 45° marks (2026-12-13: they replaced a crosshair along your heading and across it), compass ticks on
-// the rim every 15° (longer every 45°, longest at N E S W) and E S W inside it, all turned with the heading-up map, and
-// on a wide map the degrees every 30° between them; N keeps its own chevron (drawSurface). outrider.overlay.radar_grid
-// is the overlay's twin, with its crosshair still and without the degrees (the game's HUD shows them right there)
+// the map's grid (the author, 2026-10-25, after a HUD's tracker): faint quarter rings, a crosshair along your heading and
+// across it, compass ticks on the rim every 15° (longer every 45°, longest at N E S W) and E S W inside it, all turned
+// with the heading-up map; N keeps its own chevron (drawSurface). outrider.overlay.radar_grid is the overlay's twin
 function surfaceGrid(g, L, C, small) {
   const c = L.c, R = L.rimR;
   g.save(); g.strokeStyle = C.line; g.lineWidth = 1; g.globalAlpha = 0.6;
   g.setLineDash([1, 5]);
   for (const k of [0.25, 0.75]) { g.beginPath(); g.arc(c, c, R * k, 0, 2 * Math.PI); g.stroke(); }
-  g.setLineDash([]);
-  // spokes from you to the rim's ticks, turned with the map (the author, 2026-12-13, in place of a crosshair fixed to the
-  // screen): dim to N E S W, dimmer to the 45° marks; each ends at its tick's inner end
-  for (const [degs, alpha] of [[[45, 135, 225, 315], 0.18], [[0, 90, 180, 270], 0.4]]) {
-    g.globalAlpha = alpha; g.beginPath();
-    for (const deg of degs) {
-      const a = L.north + deg * Math.PI / 180, r = R - (deg % 90 === 0 ? (small ? 7 : 11) : (small ? 5 : 7));
-      g.moveTo(c, c); g.lineTo(c + Math.sin(a) * r, c - Math.cos(a) * r);
-    }
-    g.stroke();
-  }
+  g.setLineDash([]); g.globalAlpha = 0.35;
+  g.beginPath(); g.moveTo(c - R, c); g.lineTo(c + R, c); g.moveTo(c, c - R); g.lineTo(c, c + R); g.stroke();
   g.globalAlpha = 0.9; g.strokeStyle = C.muted;
   for (let deg = 0; deg < 360; deg += 15) {
     const a = L.north + deg * Math.PI / 180, len = deg % 90 === 0 ? (small ? 7 : 11) : deg % 45 === 0 ? (small ? 5 : 7) : (small ? 2 : 4);
@@ -2336,19 +2320,9 @@ function surfaceGrid(g, L, C, small) {
     for (const [deg, t] of [[90, "E"], [180, "S"], [270, "W"]]) {
       const a = L.north + deg * Math.PI / 180; g.fillText(t, c + Math.sin(a) * (R - 22), c - Math.cos(a) * (R - 22));
     }
-    // the degrees between them every 30° (the author, 2026-12-13): the HUD's compass figures, 0 north and clockwise
-    // (Status.json's Heading), so a bearing on the HUD reads straight off the rim; fainter and smaller than the
-    // letters, and only on a map wide enough for eight more labels (SURF_DEG_MIN_R)
-    if (R >= SURF_DEG_MIN_R) {
-      g.globalAlpha = 0.7; g.font = `${Math.max(9, font - 2)}px system-ui, sans-serif`;
-      for (let deg = 30; deg < 360; deg += 30) if (deg % 90) {
-        const a = L.north + deg * Math.PI / 180; g.fillText(String(deg), c + Math.sin(a) * (R - 22), c - Math.cos(a) * (R - 22));
-      }
-    }
   }
   g.restore();
 }
-const SURF_DEG_MIN_R = 100;   // px: the rim's radius from which the compass shows its degree figures
 function drawSurface(canvas, L, small) {
   const dpr = window.devicePixelRatio || 1, S = L.S;
   canvas.style.width = canvas.style.height = S + "px";
@@ -5750,34 +5724,7 @@ const BOXEL_WARNING = "Outrider cannot know how many systems a boxel holds: expl
 const boxelCodeLine = (mc, c) => { const y = c && c.yours;
   return `<b>${mc}</b> · ${c ? c.size : ""} ly cubes · ${esc(c ? c.kind : "")}` + (y && y.systems ? ` <span class="bxyours">· from your ${y.systems} ${mc} system${y.systems === 1 ? "" : "s"}: ` +
     `${Math.round(100 * y.bio / y.systems)}% with biology${y.elw ? `, ${y.elw} Earth-like` : ""}${y.ww ? `, ${y.ww} water world${y.ww === 1 ? "" : "s"}` : ""}` +
-    `${y.hmc ? `, ${y.hmc} high metal content` : ""}${y.terraformable ? `, ${y.terraformable} terraformable` : ""}</span>` : ""); };
-// What each mass code holds (the author, 2026-12-13): players' scans per code as a folded table, each code's line
-// (what it is good for) above it, then items down, codes across (it fits a narrow pane), each cell the share of systems with at least one (a mean for the "a system" rows);
-// .bxhi at the line's lift or more over the average, .bxlo at half or less; its title sets your own share beside it
-// (State.boxel_code_stats' `has`). t: outrider.boxel_codes.table(); codes: boxel_nearby's codes (yours)
-const bxTabNum = (v, mean) => !v ? "·" : v < 0.1 ? "<0.1" : mean || v < 10 ? v.toFixed(1) : String(Math.round(v));
-const BX_TAB_SHORT = {"brown dwarfs": "BD", "neutron stars": "NS", "black holes": "BH", "Wolf-Rayets": "WR"};
-function boxelTableHtml(t, codes) {
-  if (!t || !t.codes) return "";
-  const cs = Object.keys(t.codes), avg = t.all.values;
-  const cell = (c, k, label, mean) => {
-    const v = t.codes[c].values[k], a = avg[k], lift = a ? v / a : null, y = codes && codes[c] && codes[c].yours;
-    const mine = !mean && y && y.systems && y.has && y.has[k] != null ? `; yours: ${Math.round(100 * y.has[k] / y.systems)}% of your ${y.systems}` : "";
-    const cls = lift == null ? "" : lift >= t.lift ? "bxhi" : lift <= 0.5 ? "bxlo" : "";
-    return `<td class="num${cls ? " " + cls : ""}" title="${esc(c)}: ${esc(label)} ${mean ? `${bxTabNum(v, true)} a system` : `in ${v}% of systems`}` +
-      `${lift != null ? `, ${lift.toFixed(1)}× the average (${bxTabNum(a, mean)}${mean ? "" : "%"})` : ""}${mine}">${bxTabNum(v, mean)}</td>`; };
-  return `<details class="bxtab"${store.get("bxTabOpen", false) ? " open" : ""}><summary>What each mass code holds <span class="sum-note">players' fully scanned systems, ${esc(t.period)}</span></summary>` +
-    `<ul class="bxlines">${cs.map(c => `<li><b>${c}</b> · ${esc(t.codes[c].line)}</li>`).join("")}</ul>` + `<div class="bxtabwrap"><table class="bxtable"><thead><tr><th class="bxcorner">% of systems</th>${cs.map(c => `<th class="num">${c}</th>`).join("")}<th class="num">all</th></tr></thead><tbody>` +
-    `<tr class="bxmain"><td>Main star</td>${cs.map(c => `<td class="num" title="${esc(c)}: ${t.codes[c].main.map(([k, p]) => `${esc(k)} ${p}%`).join(", ")}">` +
-      `${t.codes[c].main.map(([k, p]) => `${esc(BX_TAB_SHORT[k] || k)} ${p}%`).join("<br>")}</td>`).join("")}<td></td></tr>` +
-    t.items.map(([k, label, mean]) => `<tr><td>${esc(label)}</td>${cs.map(c => cell(c, k, label, mean)).join("")}<td class="num">${bxTabNum(avg[k], mean)}</td></tr>`).join("") +
-    `<tr class="bxn"><td>Systems measured</td>${[...cs.map(c => t.codes[c].systems), t.all.systems].map(n =>
-      `<td class="num" title="${n.toLocaleString()}">${n >= 1000 ? Math.round(n / 1000).toLocaleString() + "k" : n}</td>`).join("")}</tr>` +
-    `</tbody></table></div><div class="hint">The share of fully scanned systems with at least one; <span class="bxhi">bold</span>: ${t.lift}× the average or more, ` +
-    `<span class="bxlo">dim</span>: half or less; hover a figure for yours. Main stars: BD brown dwarfs, NS neutron stars, BH black holes, WR Wolf-Rayets. Systems players visited, not the galaxy; biology and geology need the FSS ` +
-    `and anemones a codex scan, so those are at least these. Black holes and neutron stars are much rarer beyond about 15,000 ly from the galactic ` +
-    `centre and commoner over 1,000 ly above or below the plane.</div></details>`;
-}
+    `${y.terraformable ? `, ${y.terraformable} terraformable` : ""}</span>` : ""); };
 var boxelPinDrawn = null, boxelRecDrawn;   // (var: render may run before this line) the pin the boxel table was last drawn with (render redraws it when that changes)
 function drawBoxel() {
   const el = document.getElementById("boxelPane");
@@ -5835,8 +5782,8 @@ function drawBoxel() {
         `<button type="button" class="try" data-bxpick="${esc(x.prefix)}" data-bxsec="${esc(JSON.stringify(x.sector_index))}">Explore this boxel</button></div>`).join("") + `</div>`).join("") +
       ((nb.finished || []).length ? `<div class="hint bxdone">done or complete nearby (left out above): ` + nb.finished.map(x =>
         `${esc(x.label)} ${x.state === "complete" ? "✓ complete" : "✓ done"}`).join(" · ") + `</div>` : "") +
-      boxelTableHtml(nb.table, nb.codes) + `</details>`;
-  } else if (nb && nb.table) html += boxelTableHtml(nb.table, nb.codes);   // no boxel nearby to list: the table still
+      `</details>`;
+  }
   html += boxelGridHtml(boxelGrid);
   if (el.innerHTML !== html) el.innerHTML = html;
 }
@@ -5870,7 +5817,6 @@ document.getElementById("boxelPane").addEventListener("mouseover", e => {
 document.getElementById("boxelPane").addEventListener("toggle", e => {
   if (e.target.classList && e.target.classList.contains("bxgrid")) store.set("bxGridOpen", e.target.open);
   if (e.target.classList && e.target.classList.contains("bxnear")) store.set("bxNearOpen", e.target.open);
-  if (e.target.classList && e.target.classList.contains("bxtab")) store.set("bxTabOpen", e.target.open);
 }, true);
 document.getElementById("boxelPane").addEventListener("change", e => {
   if (e.target.id === "bxAuto") boxelPost({auto: e.target.checked});
@@ -6452,7 +6398,7 @@ const HERE_LEGEND = [
   [q => q(".ggg.sure"), gggIcon(true, ""), "green gas giant"],
   [q => q(".rec"), "🏆", "holds one of Your records (My firsts)"],
   [q => q(".shotmark"), "📷", "your screenshots of it (open the body)"],
-  [q => q(".sp .clcam"), "📷", "beside a species or a geology formation: a picture of it (that colour) in your codex folders"],
+  [q => q(".sp .clcam"), "📷", "beside a species: a picture of that colour in your codex folders"],
   [q => q(".nb.ELW"), `<span class="nb ELW">ELW</span>`, "Earth-like world"],
   [q => q(".nb.WW"), `<span class="nb WW">WW</span>`, "water world"],
   [q => q(".nb.AW"), `<span class="nb AW">AW</span>`, "ammonia world"],
@@ -7003,7 +6949,7 @@ function renderBodyInto(panel, d, bodyName, closeJs, sys = null) {
   // the geology its signals could be, new to your codex marked (geoCandidatesHtml); the region only for Here's own system
   const geoRegion = hereData && String(hereData.id64) === String(d.id64) ? hereData.region : null;
   const geoSec = row.geo ? sec("geo", `🪨 ${row.geo} geological signal${row.geo === 1 ? "" : "s"}`,
-    geoCandidatesHtml(row, geoRegion, true) || `<span class="unk">its volcanism does not tell which kinds</span>`) : "";
+    geoCandidatesHtml(row, geoRegion) || `<span class="unk">its volcanism does not tell which kinds</span>`) : "";
   const curSec = (row.curiosities || []).length ? sec("curiosities", "🔭 Curiosities", row.curiosities.map(c => `<div><b>${esc(c.tag)}</b> · ${esc(c.why)}</div>`).join("")) : "";
   const mineSec = row.mining || (row.mined || []).length ? sec("mining", row.mining ? `⛏ ${mineCount(row.mining)}` : "⛏ Mining",
     (row.mining ? row.mining_odds ? mineOddsHtml(row.mining_odds) : `<span class="unk">no survey odds for this ground</span>` : "") + minedHtml(row)) : "";
@@ -7408,7 +7354,7 @@ function leftWorth(r) {
   // the leaving warnings judge it (the author, 2026-12-12: the list dropped them; /api/left's codex_new, codex_galaxy)
   const min = bioSpeciesMinNow(), cx = codexNewCounts(), isNew = u => cx && !!(u.codex_new || u.codex_galaxy);
   const counted = r.bio.map(b => !min || !Array.isArray(b.left) ? b : (k => ({...b, left: k, value: k.reduce((n, u) => n + (u.value || 0), 0),
-    codex_new: k.some(u => u.codex_new) || !!b.maybe_new, codex_galaxy: k.some(u => u.codex_galaxy) || !!b.maybe_galaxy,
+    codex_new: k.some(u => u.codex_new), codex_galaxy: k.some(u => u.codex_galaxy),
     genera: b.genera == null || (b.started || []).length ? b.genera : b.genera.filter(g => k.some(u => u.genus === g))}))(b.left.filter(u => u.value == null || u.value >= min || isNew(u))));
   const maps = r.maps.filter(m => m.increment >= hlLevel("body")),
     bio = counted.filter(b => (min && (b.started || []).length) || b.value >= bioMinNow() || isNew(b));
@@ -10598,8 +10544,15 @@ const H = {data: null, key: null, loading: false, poll: null, error: null, statu
 // conservative / conservative_ly: null until changed here ([highway] conservative and conservative_ly then)
 // Road to Riches, the tab's other route type: its api/riches answer, polling and form (see "Road to Riches" below)
 const R = {data: null, key: null, loading: false, poll: null, error: null, watch: false, filled: false, nextShown: null};
-const hwyCfg = Object.assign({plotter: "exact", injections: false, exclude_secondary: false, supercharged: false, no_neutrons: false, efficiency: null,
-                              conservative: null, conservative_ly: null}, store.get("highway", {}));
+
+// -- MODIFIED BY LORD_MOROTOK --
+const hwyCfg = Object.assign({
+  plotter: "exact", injections: "off", exclude_secondary: false, supercharged: false, no_neutrons: false,
+  refuel_every_scoopable: true, max_time: 60, algorithm: "beam",
+  efficiency: null, conservative: null, conservative_ly: null
+}, store.get("highway", {}));
+// -- END OF MODIFICATIONS --
+
 const saveHwyCfg = () => store.set("highway", hwyCfg);
 // a fleet ship's laden jump range with `cargo` t aboard and the main tank full: the server's fleet_range (the
 // Loadout's MaxJumpRange is the range at the unladen mass plus one max jump's fuel; range goes as 1/mass, the
@@ -10981,7 +10934,11 @@ function hwyFormShow() {
   hForm.classList.toggle("neutron", p === "neutron");
   hForm.querySelector(".hwy-nopt").hidden = p === "exact";
   hForm.querySelectorAll(".hwy-nonly").forEach(e => { e.hidden = p !== "neutron"; });
-  hForm.querySelector(".hwy-xopt").hidden = p !== "exact";
+  
+  // -- MODIFIED BY LORD_MOROTOK --
+  hForm.querySelectorAll(".hwy-xopt").forEach(e => { e.hidden = p !== "exact"; });
+  // -- END OF MODIFICATIONS --
+  
   const k = SURVEY[p], trade = p === "trade", survey = !!(k && k.form), slot = !!k, fc = p === "carrier";
   hForm.querySelectorAll(".hwy-ropt").forEach(e => { e.hidden = !survey; });
   // #19: your carrier's trip: its own form (the depot, the hold, the cargo in use, the type), no ship, no range
@@ -10994,7 +10951,11 @@ function hwyFormShow() {
   hForm.querySelector(".hwyto").hidden = trade;
   hForm.querySelector(".hwy-shiprow").hidden = trade || fc;
   if (trade || fc) hForm.querySelector(".hwy-nopt").hidden = true;
-  if (fc) hForm.querySelector(".hwy-xopt").hidden = true;
+  
+  // -- MODIFIED BY LORD_MOROTOK --
+  if (fc) hForm.querySelectorAll(".hwy-xopt").forEach(e => { e.hidden = true; });
+  // -- END OF MODIFICATIONS --
+  
   hForm.querySelector(".hwy-cons").hidden = slot || fc;   // Spansh's survey and trade routes take the range as it is
   hEl("hwyTo").placeholder = survey ? "optional: where to end" : "destination system";
   // one slot: a survey or a trade plot replaces the route there is
@@ -11029,13 +10990,27 @@ function fillHwyForm(hd) {
   hwyFormShow();
 }
 {
+  // -- MODIFIED BY LORD_MOROTOK --
   const radios = [...hForm.querySelectorAll("[name=hwyPlotter]")], p = radios.find(r => r.value === hwyCfg.plotter) || radios.find(r => r.value === "exact");
   if (p) p.checked = true;
-  hEl("hwyInject").checked = !!hwyCfg.injections; hEl("hwyNoSec").checked = !!hwyCfg.exclude_secondary; hEl("hwySuper").checked = !!hwyCfg.supercharged;
+
+  const injVal = typeof hwyCfg.injections === "boolean" ? (hwyCfg.injections ? "when_required" : "off") : (hwyCfg.injections || "off");
+  hEl("hwyInject").value = injVal;
+  hEl("hwyNoSec").checked = !!hwyCfg.exclude_secondary;
+  hEl("hwySuper").checked = !!hwyCfg.supercharged;
   hEl("hwyNoNeu").checked = !!hwyCfg.no_neutrons;
+  hEl("hwyRefuelAll").checked = hwyCfg.refuel_every_scoopable !== false;
+  hEl("hwyCalcTime").value = hwyCfg.max_time ?? 60;
+  hEl("hwyAlgo").value = hwyCfg.algorithm || "beam";
+
   hForm.querySelectorAll("[name=hwyPlotter]").forEach(r => r.onchange = () => { hwyCfg.plotter = hwyPlotter(); saveHwyCfg(); hwyFormShow(); });
-  for (const [id, k] of [["hwyInject", "injections"], ["hwyNoSec", "exclude_secondary"], ["hwySuper", "supercharged"], ["hwyNoNeu", "no_neutrons"]])
+  for (const [id, k] of [["hwyNoSec", "exclude_secondary"], ["hwySuper", "supercharged"], ["hwyNoNeu", "no_neutrons"], ["hwyRefuelAll", "refuel_every_scoopable"]])
     hEl(id).onchange = () => { hwyCfg[k] = hEl(id).checked; saveHwyCfg(); };
+  hEl("hwyInject").onchange = () => { hwyCfg.injections = hEl("hwyInject").value; saveHwyCfg(); };
+  hEl("hwyCalcTime").onchange = () => { const v = Math.round(Number(hEl("hwyCalcTime").value)); hwyCfg.max_time = (v >= 5 && v <= 300) ? v : 60; saveHwyCfg(); };
+  hEl("hwyAlgo").onchange = () => { hwyCfg.algorithm = hEl("hwyAlgo").value; saveHwyCfg(); };
+  // -- END OF MODIFICATIONS --
+
   hEl("hwyEff").onchange = () => { const v = Math.round(Number(hEl("hwyEff").value));
     hwyCfg.efficiency = hEl("hwyEff").value === "" || !(v >= 1 && v <= 100) ? null : v; saveHwyCfg(); };
   hEl("hwyCons").onchange = () => { hwyCfg.conservative = hEl("hwyCons").checked; saveHwyCfg(); hwyConsShow(); };
@@ -11073,8 +11048,23 @@ function hwyBody() {
   // you fly, its booster and its range on a re-plot)
   b.ship_id = hEl("hwyShip").value !== "" ? Number(hEl("hwyShip").value) : null;
   if (num("hwyCargo") != null) b.cargo = num("hwyCargo");
-  if (p === "exact") Object.assign(b, {injections: hEl("hwyInject").checked, exclude_secondary: hEl("hwyNoSec").checked,
-                                       supercharged: hEl("hwySuper").checked, no_neutrons: hEl("hwyNoNeu").checked});
+
+  // -- MODIFIED BY LORD_MOROTOK --
+  if (p === "exact") {
+    const inj = hEl("hwyInject").value;
+    Object.assign(b, {
+      injections: inj !== "off",
+      injections_always: inj === "always",
+      exclude_secondary: hEl("hwyNoSec").checked,
+      supercharged: hEl("hwySuper").checked,
+      no_neutrons: hEl("hwyNoNeu").checked,
+      refuel_every_scoopable: hEl("hwyRefuelAll").checked,
+      max_time: num("hwyCalcTime") || 60,
+      algorithm: hEl("hwyAlgo").value || "beam"
+    });
+  }
+  // -- END OF MODIFICATIONS --
+  
   else {
     if (num("hwyRange") != null) b.range = num("hwyRange");
     if (num("hwyEff") != null) b.efficiency = num("hwyEff");
@@ -11236,17 +11226,6 @@ function drawHwyAuto() {
   hEl("hwyAutoTestMsg").textContent = hwyRun ? hwyRun.msg : "";
   drawAtSet();   // Settings -> Auto-target's steps and its test follow the same run
 }
-// every place a 🎯 of this page's run shows its countdown: the line, the carrier's, the tiles' line, the boxel's, Plot
-// Route's list and S31's (a bookmark, the next stop, Nearby, Nearest, a find)
-function hwyRunRedraw(r) {
-  drawHwyAuto(); renderHwyLine(); renderCarrier(); renderTilesLine(); drawBoxel();
-  if (view === "hwy") renderHwy();
-  if (r && String(r.key || "").startsWith("system:")) renderSysAims();
-}
-// the run's end: those places drawn again, once this render is over (the author, 2026-12-13: the boxel's row said
-// "targeting…" after the run was done, and after a co-pilot run superseded it, as render redraws the boxel's list only
-// for a new pin or records)
-const hwyRunEnded = r => setTimeout(() => hwyRunRedraw(r), 0);
 // the outcome of this page's run comes back in the payload (every render: the line's button follows it too)
 function hwyRunTrack() {
   const r = hwyRun, t = data && data.autotarget && data.autotarget.test;
@@ -11256,7 +11235,7 @@ function hwyRunTrack() {
   // a restart (another run_id) too: its seq starts at 1 again (complete review 2026-10-30)
   if ((t && typeof r.seq === "number" && t.seq > r.seq) || (r.run && data && data.run_id && data.run_id !== r.run) ||
       (!t && r.at && Date.now() - r.at > ((r.n || 0) + 120) * 1000)) {
-    r.done = true; r.msg = `${w0}: no result (Outrider restarted, or another device started a run)`; hwyRunEnded(r); return;
+    r.done = true; r.msg = `${w0}: no result (Outrider restarted, or another device started a run)`; return;
   }
   // the game did not come to the front (S74): the server counts down after all, saying why; the page follows it
   if (t && t.seq === r.seq && t.state === "counting" && t.note && !r.note && r.tick) {
@@ -11267,7 +11246,6 @@ function hwyRunTrack() {
   const w = r.kind === "test" ? "test" : "target next";
   r.msg = t.state === "done" ? `${w} done: ${t.why === "already the target" ? `${t.system} was already the target` : `targeted ${t.system}`}`
     : `${w} failed: ${t.why || "?"}`;
-  hwyRunEnded(r);
 }
 // start a run: "test now" (kind test) or Target next / Retry (kind next), then count down to it on the page; a test
 // with `aim` (Settings -> Auto-target's typed system) runs as a 🎯 on it, reported as the test
@@ -11287,7 +11265,9 @@ async function hwyAutoStart(kind, aim = null) {
     if (mine.done || mine !== hwyRun) return;
     mine.msg = mine.n > 0 ? `${mine.note ? `${mine.note} ·` : "click into the game:"} targeting ${j.system} in ${mine.n} s${j.dry_run ? " (dry run)" : ""}`
       : mine.front && !mine.note ? `bringing the game to the front: targeting ${j.system}…` : `targeting ${j.system}…`;
-    hwyRunRedraw(mine);
+    drawHwyAuto(); renderHwyLine(); renderCarrier(); renderTilesLine(); drawBoxel();   // the carrier's and the boxel's 🎯 count down too
+    if (view === "hwy") renderHwy();   // the list's 🎯 counts down too
+    if (mine.key.startsWith("system:")) renderSysAims();   // S31's 🎯 (a bookmark, the next stop, Nearby, Nearest, a find)
     if (mine.n > 0) { mine.n--; mine.timer = setTimeout(tick, 1000); }
   };
   tick();

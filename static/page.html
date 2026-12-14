@@ -432,12 +432,28 @@ try { var s = JSON.parse(localStorage.getItem("textScale") || "null");
           <label class="hwy-nonly" title="the neutron supercharge: ×4, or ×6 with the SCO Mk II drive">Supercharge <select id="hwyMult"><option value="4">×4</option><option value="6">×6</option></select></label>
           <label class="hwy-nonly" title="lower takes longer detours to use neutron stars; 100 flies straighter">Efficiency <input type="number" id="hwyEff" min="1" max="100" step="1" inputmode="numeric"> %</label>
         </div>
+		
+		<!-- MODIFIED BY LORD_MOROTOK -->
         <div class="srow hwy-xopt">
-          <label title="FSD injections (jumponium) where they shorten the route"><input type="checkbox" id="hwyInject"> use injections</label>
+          <label title="FSD injections (jumponium)">FSD injections <select id="hwyInject"><option value="off">Off</option><option value="when_required">When Required</option><option value="always">Always</option></select></label>
           <label title="do not route through the secondary stars of a system"><input type="checkbox" id="hwyNoSec"> exclude secondary stars</label>
           <label title="your FSD is supercharged now (the first jump gets the boost)"><input type="checkbox" id="hwySuper"> already supercharged</label>
           <label title="plot with regular jumps only: no neutron star boosts on the way"><input type="checkbox" id="hwyNoNeu"> no neutron boosts</label>
+        </div>		
+        <div class="srow hwy-xopt">
+          <label title="refuel at every scoopable star along the route"><input type="checkbox" id="hwyRefuelAll" checked> refuel every scoopable</label>
+          <label title="amount of time to spend calculating the route (seconds)">Calculation time <input type="number" id="hwyCalcTime" min="5" max="300" step="1" value="60" style="width:4.5em"> s</label>
+          <label title="routing algorithm used by Spansh">Algorithm <select id="hwyAlgo">
+            <option value="beam" selected>Beam</option>
+            <option value="fuel">Fuel</option>
+            <option value="fuel_jumps">Fuel Jumps</option>
+            <option value="guided">Guided</option>
+            <option value="optimistic">Optimistic</option>
+            <option value="pessimistic">Pessimistic</option>
+          </select></label>
         </div>
+		<!-- END OF MODIFICATIONS -->
+		
         <div class="srow fc-opt" hidden>
           <label title="the tritium in the carrier's depot (its tank: up to 1,000 t), from its last stats">Depot <input type="number" id="fcFuel" min="0" max="1000" step="1" inputmode="numeric"> t</label>
           <label title="the tritium in its hold, to top the depot up on the way (a sell order's tritium, confirmed)">Hold <input type="number" id="fcHold" min="0" max="60000" step="1" inputmode="numeric"> t</label>
@@ -829,7 +845,7 @@ try { var s = JSON.parse(localStorage.getItem("textScale") || "null");
         <input type="number" id="bioSpeciesMin" min="0" step="500000" style="width:9em"> cr<span class="reset" data-reset="bioSpeciesMin">reset</span>
         <span class="hint">0 samples everything. A skipped species is left out of what a body could pay, of Now's next stops, the suggested order and the leaving warnings, and a body is done once only skipped ones are left. No first-log bonus; a species you have started, one the rules cannot price, or one new to your codex (when codex finds count) is never skipped. The overlay, the voice's answers and the tablets follow this PC's two values and Codex finds count</span></label>
       <div class="hint" id="bioRules"></div>
-      <label data-find="defaults.codex_interesting" class="mod"><input type="checkbox" id="codexNewCounts"> Codex finds count: a body whose likeliest species is new to your codex in this region (✦), or before the DSS any species its signals could be, is worth stopping for whatever its value (Now's next stops, the leaving warnings, Left behind, the overlay and the voice; [defaults] codex_interesting)
+      <label data-find="defaults.codex_interesting" class="mod"><input type="checkbox" id="codexNewCounts"> Codex finds count: a body whose likeliest species is new to your codex in this region (✦) is worth stopping for whatever its value (Now's next stops, the leaving warnings, Left behind, the overlay and the voice; [defaults] codex_interesting)
         <span class="hint">codex entries earn vouchers and are per region and per colour variant; where the colour can be told (the surface materials, or the star that shines brightest on the body, once every star in the system is known) a new colour of a logged species is flagged too, otherwise only a new species is</span></label>
       <label data-find="defaults.body_highlight_level" class="mod">Highlight a body in Here when its scan + map data pays over
         <input type="number" id="hlBody" min="0" step="100000" style="width:9em"> cr<span class="reset" data-reset="hlBody">reset</span>
