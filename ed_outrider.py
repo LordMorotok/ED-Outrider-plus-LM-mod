@@ -229,7 +229,6 @@ import outrider.notices    # the notices banner: start-up problems shown on ever
 import outrider.chatter    # space chatter (#15): its keys and topics, where you are for it (pure; the page talks)
 import outrider.pads       # where your landing pad is: starport and carrier layouts, the words, the diagrams (#12; pure)
 import outrider.boxel      # boxel exploration: the cube a procedural name places a system in, its systems, its id64s (pure)
-import outrider.boxel_codes  # what each mass code tends to hold, measured from players' scans (pure)
 import outrider.codex_bodies  # star and planet types as codex entries: what a body would log (pure)
 import outrider.codex_geo  # geology as codex entries: what a body's volcanism could log (pure)
 import outrider.service    # Install as a service (S70): a systemd user unit on Linux, a Startup .cmd on Windows
@@ -375,11 +374,6 @@ BOXEL_SPANSH_MAX = 3000    # names asked about at most for one boxel
 BOXEL_SPANSH_MAX_AGE = 86400   # s: Spansh's list of a boxel is asked again after a day
 BOXEL_SPANSH_RETRY_S = 120     # s: after a failed ask, the wait before the next (review 2026-10-23 S3-B1: it looped)
 BOXEL_NEAR_SHOW = 3        # recommended boxels per mass code
-# Your bodies counted for the boxel table (State.boxel_code_stats): outrider.boxel_codes' key, the record's subtype
-# ("*": a prefix, the white dwarf and Wolf-Rayet classes)
-BOXEL_OWN_KINDS = (("elw", "Earth-like world"), ("ww", "Water world"), ("aw", "Ammonia world"), ("hmc", "High metal content world"),
-                   ("mr", "Metal-rich body"), ("gg_wl", "Gas giant with water-based life"), ("gg_al", "Gas giant with ammonia-based life"),
-                   ("bh", "Black Hole"), ("bh", "Supermassive Black Hole"), ("ns", "Neutron Star"), ("wd", "White Dwarf*"), ("wr", "Wolf-Rayet*"))
 BOXEL_NEAR_LOOK = 12       # ...looked through for them (done and complete ones are passed over)
 BOXEL_GRID_CODES = "bcdefgh"  # the sector grid's mass codes (a: 128 x 128 boxels a layer, too many to show)
 BOXEL_SPANSH_KEEP = 60     # boxels whose Spansh list is kept (meta boxel_spansh: the one explored and those recommended)
@@ -8328,14 +8322,6 @@ def bio_guess_seen(r, star, genera, ctx, seen):
     return (sum(g.get("value") or 0 for g in groups) or None), groups
 
 
-def maybe_groups(groups, possible):
-    """The genera a body without a DSS could have besides the guessed ones (`groups`, as many as its signals): the rest
-    of `possible` (every genus the rules allow, as Here's options list them), the guesses being no likelier when values
-    tie. For the codex marks a DSS would settle (the leaving summary's and Left behind's maybe_new / maybe_galaxy)."""
-    guessed = {g["genus"] for g in groups}
-    return [g for g in possible if g["genus"] not in guessed]
-
-
 def bio_options(r, star=None, ctx=None, known=(), mark=None, fix=None):
     """Before the DSS, when a body has fewer signals than genera the rules allow, which genus it is cannot
     be told: {low, high, genera} -- every possible genus (most valuable first) and the range the signals
@@ -13722,18 +13708,11 @@ class State:
                 # the runs under way at their species (as the leaving summary prices them), named
                 runs = with_codex_species(bio_guess(rec, stars.get(id64), sorted(part), ctx)[1], part) if part else []
                 more = [f"{n_left} more signal{'' if n_left == 1 else 's'}"] if part and n_left else []
-                # the other genera the signals could be, as the leaving summary's maybe_new / maybe_galaxy (2026-12-13)
-                maybe = maybe_groups(groups, with_codex_species(
-                    [g for g in bio_guess(dict(rec, bio=None), stars.get(id64), None, ctx)[1] if g["genus"] not in done_set | set(part)],
-                    seen.get(bid))) if n_left else []
-                mb = body_cx([cx(g) for g in maybe])
                 bio.append({"body": short_name(c["name"], bs[bid]["name"]), "genera": (sorted(part) + more) if part else None,
                             "signals": n_left, "value": sum((g.get("value") or 0) for g in groups + runs),
                             # per species, for the per-species minimum (issue #31): the runs under way always count
                             "left": (items := [{"genus": g.get("genus"), "value": g.get("value"), **cx(g)} for g in groups]),
-                            "codex_new": body_cx(items)["codex_new"] or mb["codex_new"],
-                            "codex_galaxy": body_cx(items)["codex_galaxy"] or mb["codex_galaxy"],
-                            "maybe_new": mb["codex_new"], "maybe_galaxy": mb["codex_galaxy"], "started": sorted(part)})
+                            **body_cx(items), "started": sorted(part)})
             judge = None
             for bid, r in bs.items():
                 rec = recs[bid]
@@ -14472,21 +14451,6 @@ class State:
         check.knows = knows
         return check
 
-    def geo_pic_check(self):
-        """A test (a codex entry id) -> whether your codex folders hold a picture of that geology formation (Here's 📷
-        beside a "Water Ice Geyser" logged on the body, the author 2026-12-13: own_pic_check covers plants only), filed
-        as a shot of it is (Geology/<group>/<name>: geo_codex.json's); always False without the folders, for an entry
-        the list does not have, or for one off the surface (the Phenomena list's: never filed under Geology)."""
-        S, root = outrider.screenshots, self.shots_folders()[1]
-        have = self.codex_folders()
-        geo = {e["id"]: e for e in self.geo_codex() if (e.get("list") or ("geo" if e.get("kind") == "Geology" else "phen")) == "geo"}
-
-        def check(entry_id):
-            e = geo.get(entry_id) if have else None
-            folder = e and S.codex_dir(root, {"kind": "geo", "group": e.get("group"), "entry": e.get("name")})
-            return bool(folder) and os.path.normcase(folder) in have
-        return check
-
     @staticmethod
     def bio_species_lookup(R):
         """(species id or None, variant codex code or None, the name logged) -> (the rules' species (merged) or None,
@@ -14785,17 +14749,10 @@ class State:
                 groups = with_codex_species(groups, seen_codex.get(bid))   # a composition scan's species, exactly
                 possible = with_codex_species(possible, seen_codex.get(bid))
                 val = sum((g.get("value") or 0) for g in groups) or None
-                # the genera the signals could be besides the guessed ones (Here lists them as options): one new to your
-                # codex keeps the body while codex finds count, a DSS settling it (the author, 2026-12-13: C 5's one
-                # signal was Bacterium or a never-logged Fonticulua Campestris - Mauve, and "nothing worth staying for")
-                maybe = maybe_groups(groups, possible) if n_left else []
-                mb_new, mb_gal = codex_new(bid, maybe), codex_galaxy(bid, maybe)
-                gal = codex_galaxy(bid, groups) or mb_gal
                 bio_pending.append({"body": name_of(bid), "signals": n_left, "genera": None, "partial": partial, "potential": val,
                                     "left": left_of(bid, groups, partial),
-                                    "codex_new": codex_new(bid, groups) or mb_new, "codex_galaxy": gal,
-                                    "maybe_new": mb_new, "maybe_galaxy": mb_gal,
-                                    "codex_names": codex_names(bid, groups + maybe, known_all if gal else known_codex),
+                                    "codex_new": codex_new(bid, groups), "codex_galaxy": codex_galaxy(bid, groups),
+                                    "codex_names": codex_names(bid, groups, known_all if codex_galaxy(bid, groups) else known_codex),
                                     **codex_said(bid, groups, possible), "dist_ls": rec.get("dist_ls"), **place(bid), **extra(bid, rec)})
             elif left or partial:
                 left_val, left_groups = bio_guess(rec, star, sorted(left), ctx) if left else (None, [])
@@ -14936,7 +14893,6 @@ class State:
                WHERE f.system = ?""", (id64,))}
         organics = {}
         own_pic = self.own_pic_check()   # Here's 📷: a picture of that species' colour in your codex folders
-        geo_pic = self.geo_pic_check()   # and of a geology formation
         codes = {(r["body_id"], r["species"]): r["variant"] for r in self.db.execute(
             "SELECT body_id, species, variant FROM bio_spots WHERE system=? AND variant IS NOT NULL ORDER BY ts", (id64,))}
         logged_en = {}   # {body_id: {genus: the variant in English}}: what the codex marks compare (round 10 B3)
@@ -14982,8 +14938,6 @@ class State:
             if row["entry_id"]:   # a plant's entry ("Stratum Paleas - Lime"): 📷 when your codex folders have it
                 row["own_pic"] = own_pic(None, r["code"], r["name"])
                 row["code"] = r["code"]   # S20: the picture on hover asks by it
-            elif geo_pic(r["entry_id"]):   # a formation's ("Water Ice Geyser"): 📷 too (the author, 2026-12-13)
-                row["own_pic"] = True
             codex.setdefault(r["body_id"], []).append(row)
         odyssey = True
         star_row = self.db.execute("SELECT star_class FROM jumps WHERE id64=? ORDER BY ts DESC LIMIT 1", (id64,)).fetchone()
@@ -20240,32 +20194,16 @@ class State:
 
     def boxel_code_stats(self):
         """Your own figures per mass code (the recommendations' "from your scans"): {code: {systems, bio (systems with a
-        biological signal), elw, ww, aw, hmc, terraformable (bodies), has {key: systems with at least one}}}, `has` in
-        outrider.boxel_codes' keys so the table's cells can set yours beside everyone's."""
+        biological signal), elw, ww, aw, terraformable}}."""
         bio = {r[0] for r in self.db.execute("SELECT DISTINCT system FROM own_signals WHERE bio > 0")}
-        geo = {r[0] for r in self.db.execute("SELECT DISTINCT system FROM own_signals WHERE geo > 0")}
-        counts, has = {}, {}
-        for system, sub, terra, rings in self.db.execute(
-                "SELECT system, json_extract(record, '$.subtype'), json_extract(record, '$.terraformable'), "
-                "json_extract(record, '$.rings') FROM own_bodies"):
-            k = counts.setdefault(system, {"elw": 0, "ww": 0, "aw": 0, "hmc": 0, "terraformable": 0})
-            got = has.setdefault(system, set())
-            for key, word in BOXEL_OWN_KINDS:
-                if sub == word or (word.endswith("*") and str(sub or "").startswith(word[:-1])):
-                    got.add(key)
-                    if key in k:
-                        k[key] += 1
-            if terra:
-                k["terraformable"] += 1
-                got.add("tf")
-            try:
-                types = {r.get("type") for r in json.loads(rings or "[]") if isinstance(r, dict)}
-            except ValueError:
-                types = set()
-            got.update(key for key, ring in (("ring_met", "Metallic"), ("ring_mr", "Metal Rich"), ("ring_icy", "Icy")) if ring in types)
-        keys = sorted({key for key, _ in BOXEL_OWN_KINDS} | {"tf", "bio", "geo", "ring_met", "ring_mr", "ring_icy"})
-        out = {c: {"systems": 0, "bio": 0, "elw": 0, "ww": 0, "aw": 0, "hmc": 0, "terraformable": 0, "has": dict.fromkeys(keys, 0)}
-               for c in outrider.boxel.CODES}
+        kinds = {}
+        for system, sub, terra in self.db.execute("SELECT system, json_extract(record, '$.subtype'), json_extract(record, '$.terraformable') FROM own_bodies"):
+            k = kinds.setdefault(system, {"elw": 0, "ww": 0, "aw": 0, "terraformable": 0})
+            k["elw"] += sub == "Earth-like world"
+            k["ww"] += sub == "Water world"
+            k["aw"] += sub == "Ammonia world"
+            k["terraformable"] += bool(terra)
+        out = {c: {"systems": 0, "bio": 0, "elw": 0, "ww": 0, "aw": 0, "terraformable": 0} for c in outrider.boxel.CODES}
         for id64, name in self.db.execute("SELECT id64, name FROM visits"):
             p = outrider.boxel.parse(name)
             if not p:
@@ -20273,18 +20211,16 @@ class State:
             o = out[p["mc"]]
             o["systems"] += 1
             o["bio"] += id64 in bio
-            for k, v in (counts.get(id64) or {}).items():
+            for k, v in (kinds.get(id64) or {}).items():
                 o[k] += v
-            for key in (has.get(id64) or set()) | ({"bio"} if id64 in bio else set()) | ({"geo"} if id64 in geo else set()):
-                o["has"][key] += 1
         return out
 
     def boxel_nearby(self):
         """The recommended boxels near you (outrider.boxel.nearby, sectors you have systems in), each with how many of its
         systems you have been to; and per mass code what it tends to hold and your own figures."""
         pos = self.journals.pos
-        if not pos or pos.get("x") is None:   # the table still (the author, 2026-12-13: shown without nearby boxels)
-            return {"boxels": [], "finished": [], "codes": {}, "table": outrider.boxel_codes.table()}
+        if not pos or pos.get("x") is None:
+            return {"boxels": [], "finished": [], "codes": {}}
         boxels, finished, per = [], [], {}
         cands = outrider.boxel.nearby(pos, self.boxel_sectors(), per_code=BOXEL_NEAR_LOOK)
         seen = self.boxel_visited_many([b["prefix"] for b in cands])   # one pass per sector, not per boxel (S3-S2)
@@ -20304,8 +20240,7 @@ class State:
                      kind=outrider.boxel.KINDS[b["mc"]], size=outrider.boxel.size(b["mc"]))
         stats = self.boxel_code_stats()
         return {"boxels": boxels, "finished": finished, "codes": {c: {"kind": outrider.boxel.KINDS[c], "size": outrider.boxel.size(c), "yours": stats[c]}
-                                            for c in outrider.boxel.CODES},
-                "table": outrider.boxel_codes.table()}
+                                            for c in outrider.boxel.CODES}}
 
     def boxel_sector(self, mc=None, layer=None):
         """The sector you are in as a grid of mass code `mc`'s boxels (b..h; a's 128 x 128 per layer is left out), one Y
@@ -21191,16 +21126,32 @@ class State:
                 reserve = fig.get("fuel_reserve") or 0
                 # conservative: a smaller optimal mass, so the normal (unboosted, full tank) range is `margin` ly
                 # shorter at every step of Spansh's fuel simulation; the booster's ly are left as they are
+                
+                # -- MODIFIED BY LORD_MOROTOK --
+                algo = str(body.get("algorithm") or "beam").strip().lower()
+                if algo not in ("beam", "fuel", "fuel_jumps", "guided", "optimistic", "pessimistic"):
+                    raise ValueError("algorithm must be beam, fuel, fuel_jumps, guided, optimistic or pessimistic")
+                max_time = number("max_time", 5, 300, int, 60)
+                refuel_all = body.get("refuel_every_scoopable", True) is True
+
                 short = conservative_optimal_mass(fig, cargo, margin) if margin else None
                 params = {"source": frm, "destination": to, "is_supercharged": int(flag("supercharged")),
                           "use_supercharge": int(not flag("no_neutrons")), "use_injections": int(flag("injections")),
-                          "exclude_secondary": int(flag("exclude_secondary")), "fuel_power": fig["fuel_power"],
+                          "injections_always": int(flag("injections_always")),
+                          "exclude_secondary": int(flag("exclude_secondary")),
+                          "refuel_every_scoopable": int(refuel_all),
+                          "max_time": max_time, "algorithm": algo,
+                          "fuel_power": fig["fuel_power"],
                           "fuel_multiplier": fig["fuel_multiplier"], "optimal_mass": short[0] if short else fig["optimal_mass"],
                           "supercharge_multiplier": fig["supercharge"], "base_mass": round(fig["unladen"] + reserve, 3),
                           "tank_size": fig["fuel_main"], "internal_tank_size": reserve,
                           "max_fuel_per_jump": fig["max_fuel"], "range_boost": fig.get("booster_ly") or 0, "cargo": cargo}
-                options = {"cargo": cargo, "injections": flag("injections"), "exclude_secondary": flag("exclude_secondary"),
-                           "supercharged": flag("supercharged"), "no_neutrons": flag("no_neutrons")}
+                options = {"cargo": cargo, "injections": flag("injections"), "injections_always": flag("injections_always"),
+                           "exclude_secondary": flag("exclude_secondary"), "supercharged": flag("supercharged"),
+                           "no_neutrons": flag("no_neutrons"), "refuel_every_scoopable": refuel_all,
+                           "max_time": max_time, "algorithm": algo}
+                # -- END OF MODIFICATIONS --
+
                 if short:
                     options.update(conservative_ly=margin, range_full=round(short[1], 2), range=round(short[2], 2))
                 reach = short[2] if short else fleet_range(fig, cargo)
