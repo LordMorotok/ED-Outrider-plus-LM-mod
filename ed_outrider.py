@@ -21126,8 +21126,6 @@ class State:
                 reserve = fig.get("fuel_reserve") or 0
                 # conservative: a smaller optimal mass, so the normal (unboosted, full tank) range is `margin` ly
                 # shorter at every step of Spansh's fuel simulation; the booster's ly are left as they are
-                
-                # -- MODIFIED BY LORD_MOROTOK --
                 algo = str(body.get("algorithm") or "beam").strip().lower()
                 if algo not in ("beam", "fuel", "fuel_jumps", "guided", "optimistic", "pessimistic"):
                     raise ValueError("algorithm must be beam, fuel, fuel_jumps, guided, optimistic or pessimistic")
@@ -21150,8 +21148,6 @@ class State:
                            "exclude_secondary": flag("exclude_secondary"), "supercharged": flag("supercharged"),
                            "no_neutrons": flag("no_neutrons"), "refuel_every_scoopable": refuel_all,
                            "max_time": max_time, "algorithm": algo}
-                # -- END OF MODIFICATIONS --
-
                 if short:
                     options.update(conservative_ly=margin, range_full=round(short[1], 2), range=round(short[2], 2))
                 reach = short[2] if short else fleet_range(fig, cargo)
