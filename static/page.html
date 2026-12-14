@@ -432,8 +432,6 @@ try { var s = JSON.parse(localStorage.getItem("textScale") || "null");
           <label class="hwy-nonly" title="the neutron supercharge: ×4, or ×6 with the SCO Mk II drive">Supercharge <select id="hwyMult"><option value="4">×4</option><option value="6">×6</option></select></label>
           <label class="hwy-nonly" title="lower takes longer detours to use neutron stars; 100 flies straighter">Efficiency <input type="number" id="hwyEff" min="1" max="100" step="1" inputmode="numeric"> %</label>
         </div>
-		
-		<!-- MODIFIED BY LORD_MOROTOK -->
         <div class="srow hwy-xopt">
           <label title="FSD injections (jumponium)">FSD injections <select id="hwyInject"><option value="off">Off</option><option value="when_required">When Required</option><option value="always">Always</option></select></label>
           <label title="do not route through the secondary stars of a system"><input type="checkbox" id="hwyNoSec"> exclude secondary stars</label>
@@ -452,8 +450,6 @@ try { var s = JSON.parse(localStorage.getItem("textScale") || "null");
             <option value="pessimistic">Pessimistic</option>
           </select></label>
         </div>
-		<!-- END OF MODIFICATIONS -->
-		
         <div class="srow fc-opt" hidden>
           <label title="the tritium in the carrier's depot (its tank: up to 1,000 t), from its last stats">Depot <input type="number" id="fcFuel" min="0" max="1000" step="1" inputmode="numeric"> t</label>
           <label title="the tritium in its hold, to top the depot up on the way (a sell order's tritium, confirmed)">Hold <input type="number" id="fcHold" min="0" max="60000" step="1" inputmode="numeric"> t</label>
