@@ -10544,15 +10544,11 @@ const H = {data: null, key: null, loading: false, poll: null, error: null, statu
 // conservative / conservative_ly: null until changed here ([highway] conservative and conservative_ly then)
 // Road to Riches, the tab's other route type: its api/riches answer, polling and form (see "Road to Riches" below)
 const R = {data: null, key: null, loading: false, poll: null, error: null, watch: false, filled: false, nextShown: null};
-
-// -- MODIFIED BY LORD_MOROTOK --
 const hwyCfg = Object.assign({
   plotter: "exact", injections: "off", exclude_secondary: false, supercharged: false, no_neutrons: false,
   refuel_every_scoopable: true, max_time: 60, algorithm: "beam",
   efficiency: null, conservative: null, conservative_ly: null
 }, store.get("highway", {}));
-// -- END OF MODIFICATIONS --
-
 const saveHwyCfg = () => store.set("highway", hwyCfg);
 // a fleet ship's laden jump range with `cargo` t aboard and the main tank full: the server's fleet_range (the
 // Loadout's MaxJumpRange is the range at the unladen mass plus one max jump's fuel; range goes as 1/mass, the
@@ -10934,11 +10930,7 @@ function hwyFormShow() {
   hForm.classList.toggle("neutron", p === "neutron");
   hForm.querySelector(".hwy-nopt").hidden = p === "exact";
   hForm.querySelectorAll(".hwy-nonly").forEach(e => { e.hidden = p !== "neutron"; });
-  
-  // -- MODIFIED BY LORD_MOROTOK --
   hForm.querySelectorAll(".hwy-xopt").forEach(e => { e.hidden = p !== "exact"; });
-  // -- END OF MODIFICATIONS --
-  
   const k = SURVEY[p], trade = p === "trade", survey = !!(k && k.form), slot = !!k, fc = p === "carrier";
   hForm.querySelectorAll(".hwy-ropt").forEach(e => { e.hidden = !survey; });
   // #19: your carrier's trip: its own form (the depot, the hold, the cargo in use, the type), no ship, no range
@@ -10951,11 +10943,7 @@ function hwyFormShow() {
   hForm.querySelector(".hwyto").hidden = trade;
   hForm.querySelector(".hwy-shiprow").hidden = trade || fc;
   if (trade || fc) hForm.querySelector(".hwy-nopt").hidden = true;
-  
-  // -- MODIFIED BY LORD_MOROTOK --
   if (fc) hForm.querySelectorAll(".hwy-xopt").forEach(e => { e.hidden = true; });
-  // -- END OF MODIFICATIONS --
-  
   hForm.querySelector(".hwy-cons").hidden = slot || fc;   // Spansh's survey and trade routes take the range as it is
   hEl("hwyTo").placeholder = survey ? "optional: where to end" : "destination system";
   // one slot: a survey or a trade plot replaces the route there is
@@ -10990,7 +10978,6 @@ function fillHwyForm(hd) {
   hwyFormShow();
 }
 {
-  // -- MODIFIED BY LORD_MOROTOK --
   const radios = [...hForm.querySelectorAll("[name=hwyPlotter]")], p = radios.find(r => r.value === hwyCfg.plotter) || radios.find(r => r.value === "exact");
   if (p) p.checked = true;
 
@@ -11009,8 +10996,6 @@ function fillHwyForm(hd) {
   hEl("hwyInject").onchange = () => { hwyCfg.injections = hEl("hwyInject").value; saveHwyCfg(); };
   hEl("hwyCalcTime").onchange = () => { const v = Math.round(Number(hEl("hwyCalcTime").value)); hwyCfg.max_time = (v >= 5 && v <= 300) ? v : 60; saveHwyCfg(); };
   hEl("hwyAlgo").onchange = () => { hwyCfg.algorithm = hEl("hwyAlgo").value; saveHwyCfg(); };
-  // -- END OF MODIFICATIONS --
-
   hEl("hwyEff").onchange = () => { const v = Math.round(Number(hEl("hwyEff").value));
     hwyCfg.efficiency = hEl("hwyEff").value === "" || !(v >= 1 && v <= 100) ? null : v; saveHwyCfg(); };
   hEl("hwyCons").onchange = () => { hwyCfg.conservative = hEl("hwyCons").checked; saveHwyCfg(); hwyConsShow(); };
@@ -11048,8 +11033,6 @@ function hwyBody() {
   // you fly, its booster and its range on a re-plot)
   b.ship_id = hEl("hwyShip").value !== "" ? Number(hEl("hwyShip").value) : null;
   if (num("hwyCargo") != null) b.cargo = num("hwyCargo");
-
-  // -- MODIFIED BY LORD_MOROTOK --
   if (p === "exact") {
     const inj = hEl("hwyInject").value;
     Object.assign(b, {
@@ -11063,8 +11046,6 @@ function hwyBody() {
       algorithm: hEl("hwyAlgo").value || "beam"
     });
   }
-  // -- END OF MODIFICATIONS --
-  
   else {
     if (num("hwyRange") != null) b.range = num("hwyRange");
     if (num("hwyEff") != null) b.efficiency = num("hwyEff");
