@@ -21123,7 +21123,8 @@ class State:
                 if not fig.get("exact"):
                     return {"error": f"Outrider does not know this ship's frame shift drive ({fig.get('fsd') or 'none'}): "
                                      "use the neutron plotter with its range"}, 400
-                reserve = fig.get("fuel_reserve") or 0
+                custom_res = number("reserve_fuel", 0, 100, float, None)
+                reserve = custom_res if custom_res is not None else (fig.get("fuel_reserve") or 0)
                 # conservative: a smaller optimal mass, so the normal (unboosted, full tank) range is `margin` ly
                 # shorter at every step of Spansh's fuel simulation; the booster's ly are left as they are
                 algo = str(body.get("algorithm") or "beam").strip().lower()
@@ -21147,7 +21148,7 @@ class State:
                 options = {"cargo": cargo, "injections": flag("injections"), "injections_always": flag("injections_always"),
                            "exclude_secondary": flag("exclude_secondary"), "supercharged": flag("supercharged"),
                            "no_neutrons": flag("no_neutrons"), "refuel_every_scoopable": refuel_all,
-                           "max_time": max_time, "algorithm": algo}
+                           "max_time": max_time, "algorithm": algo, "reserve_fuel": custom_res}
                 if short:
                     options.update(conservative_ly=margin, range_full=round(short[1], 2), range=round(short[2], 2))
                 reach = short[2] if short else fleet_range(fig, cargo)
