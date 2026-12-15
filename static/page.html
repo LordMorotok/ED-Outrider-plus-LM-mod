@@ -420,6 +420,7 @@ try { var s = JSON.parse(localStorage.getItem("textScale") || "null");
         <div class="srow hwy-shiprow">
           <label>Ship <select id="hwyShip"></select></label>
           <label>Cargo <input type="number" id="hwyCargo" min="0" max="100000" step="1" inputmode="numeric"> t</label>
+          <label class="hwy-xopt" title="internal reserve fuel tank in tons (leave blank to use the ship's loadout value)">Reserve fuel <input type="number" id="hwyReserve" min="0" max="100" step="any" placeholder="auto" inputmode="decimal" style="width:4.5em"> t</label>
         </div>
         <div class="srow hwy-cons">
           <label title="plot jumps a margin shorter than the ship's range, so a jump planned at the limit still has room for more fuel or cargo aboard"><input type="checkbox" id="hwyCons"> Conservative range</label>
