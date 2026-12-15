@@ -10546,7 +10546,7 @@ const H = {data: null, key: null, loading: false, poll: null, error: null, statu
 const R = {data: null, key: null, loading: false, poll: null, error: null, watch: false, filled: false, nextShown: null};
 const hwyCfg = Object.assign({
   plotter: "exact", injections: "off", exclude_secondary: false, supercharged: false, no_neutrons: false,
-  refuel_every_scoopable: true, max_time: 60, algorithm: "beam",
+  refuel_every_scoopable: true, max_time: 60, algorithm: "beam", reserve_fuel: null,
   efficiency: null, conservative: null, conservative_ly: null
 }, store.get("highway", {}));
 const saveHwyCfg = () => store.set("highway", hwyCfg);
@@ -10989,6 +10989,7 @@ function fillHwyForm(hd) {
   hEl("hwyRefuelAll").checked = hwyCfg.refuel_every_scoopable !== false;
   hEl("hwyCalcTime").value = hwyCfg.max_time ?? 60;
   hEl("hwyAlgo").value = hwyCfg.algorithm || "beam";
+  hEl("hwyReserve").value = hwyCfg.reserve_fuel ?? "";
 
   hForm.querySelectorAll("[name=hwyPlotter]").forEach(r => r.onchange = () => { hwyCfg.plotter = hwyPlotter(); saveHwyCfg(); hwyFormShow(); });
   for (const [id, k] of [["hwyNoSec", "exclude_secondary"], ["hwySuper", "supercharged"], ["hwyNoNeu", "no_neutrons"], ["hwyRefuelAll", "refuel_every_scoopable"]])
@@ -10996,6 +10997,7 @@ function fillHwyForm(hd) {
   hEl("hwyInject").onchange = () => { hwyCfg.injections = hEl("hwyInject").value; saveHwyCfg(); };
   hEl("hwyCalcTime").onchange = () => { const v = Math.round(Number(hEl("hwyCalcTime").value)); hwyCfg.max_time = (v >= 5 && v <= 300) ? v : 60; saveHwyCfg(); };
   hEl("hwyAlgo").onchange = () => { hwyCfg.algorithm = hEl("hwyAlgo").value; saveHwyCfg(); };
+  hEl("hwyReserve").onchange = () => {const raw = hEl("hwyReserve").value.trim(); const v = raw === "" ? null : Number(raw); hwyCfg.reserve_fuel = (v !== null && v >= 0 && v <= 100) ? v : null; saveHwyCfg(); };  
   hEl("hwyEff").onchange = () => { const v = Math.round(Number(hEl("hwyEff").value));
     hwyCfg.efficiency = hEl("hwyEff").value === "" || !(v >= 1 && v <= 100) ? null : v; saveHwyCfg(); };
   hEl("hwyCons").onchange = () => { hwyCfg.conservative = hEl("hwyCons").checked; saveHwyCfg(); hwyConsShow(); };
@@ -11043,7 +11045,8 @@ function hwyBody() {
       no_neutrons: hEl("hwyNoNeu").checked,
       refuel_every_scoopable: hEl("hwyRefuelAll").checked,
       max_time: num("hwyCalcTime") || 60,
-      algorithm: hEl("hwyAlgo").value || "beam"
+      algorithm: hEl("hwyAlgo").value || "beam",
+      reserve_fuel: num("hwyReserve")
     });
   }
   else {
